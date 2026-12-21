@@ -35,57 +35,47 @@ def parse_map_json(json: str):
     mins = [172] * 6
     maxs = [1811] * 6
     invs = [0] * 6
-    pos = 0
+    # Order-independent: every quoted key is looked up from the start.
     for i in range(6):
-        v, next_pos, _ = _read_int_from_json(json, f'a{i}', pos)
+        v, _, _ = _read_int_from_json(json, f'a{i}', 0)
         if v is None or v < 0 or v >= 16:
             return None
         axes[i] = v
-        pos = next_pos
     for i in range(16):
-        b, next_pos, _ = _read_int_from_json(json, f'b{i}', pos)
+        b, _, _ = _read_int_from_json(json, f'b{i}', 0)
         if b is None or b < 0 or b >= 16:
             return None
         buttons[i] = b
-        pos = next_pos
     for i in range(16):
-        t, next_pos, err = _read_int_from_json(json, f't{i}', pos)
+        t, _, _ = _read_int_from_json(json, f't{i}', 0)
         if t is None:
             thresholds[i] = 1500
-            pos = next_pos if next_pos is not None else pos
             continue
         if t < 900 or t > 1900:
             return None
         thresholds[i] = t
-        pos = next_pos
     for i in range(6):
-        m, next_pos, _ = _read_int_from_json(json, f'min{i}', pos)
+        m, _, _ = _read_int_from_json(json, f'min{i}', 0)
         if m is None:
             mins[i] = 172
-            pos = next_pos if next_pos is not None else pos
             continue
         if m < 0 or m > 3000:
             return None
         mins[i] = m
-        pos = next_pos
     for i in range(6):
-        x, next_pos, _ = _read_int_from_json(json, f'max{i}', pos)
+        x, _, _ = _read_int_from_json(json, f'max{i}', 0)
         if x is None:
             maxs[i] = 1811
-            pos = next_pos if next_pos is not None else pos
             continue
         if x < 0 or x > 3000:
             return None
         maxs[i] = x
-        pos = next_pos
     for i in range(6):
-        v, next_pos, _ = _read_int_from_json(json, f'inv{i}', pos)
+        v, _, _ = _read_int_from_json(json, f'inv{i}', 0)
         if v is None:
             invs[i] = 0
-            pos = next_pos if next_pos is not None else pos
             continue
         invs[i] = 1 if v else 0
-        pos = next_pos
     return axes, buttons, thresholds, mins, maxs, invs
 
 
@@ -116,6 +106,29 @@ def run() -> int:
             failures.append("calibration parameters parsing failed")
         if mins[1] != 172 or maxs[1] != 1811 or invs[1] != 0:
             failures.append("calibration parameters default fell back incorrectly for other axes")
+
+    # Rust-release companion payload order (a_i, min_i, max_i, inv_i per axis,
+    # then b_i, t_i per button) must apply thresholds/calibration/invert too.
+    companion = '{"a0":2,"min0":205,"max0":1795,"inv0":1,"a1":1,"min1":172,"max1":1811,"inv1":0,' \
+                '"a2":0,"min2":172,"max2":1811,"inv2":0,"a3":3,"min3":172,"max3":1811,"inv3":0,' \
+                '"a4":4,"min4":172,"max4":1811,"inv4":0,"a5":5,"min5":172,"max5":1811,"inv5":0,' \
+                '"b0":15,"t0":1650,"b1":7,"t1":1500,"b2":8,"t2":1500,"b3":9,"t3":1500,' \
+                '"b4":10,"t4":1500,"b5":11,"t5":1500,"b6":12,"t6":1500,"b7":13,"t7":1500,' \
+                '"b8":14,"t8":1500,"b9":15,"t9":1500,"b10":6,"t10":1500,"b11":7,"t11":1500,' \
+                '"b12":8,"t12":1500,"b13":9,"t13":1500,"b14":10,"t14":1500,"b15":11,"t15":1700}'
+    parsed_companion = parse_map_json(companion)
+    if parsed_companion is None:
+        failures.append("companion-order map json failed to parse")
+    else:
+        axes, buttons, thresholds, mins, maxs, invs = parsed_companion
+        if axes != [2, 1, 0, 3, 4, 5] or buttons[:2] != [15, 7] or buttons[15] != 11:
+            failures.append("companion-order mapping mismatch")
+        if thresholds[0] != 1650 or thresholds[15] != 1700 or thresholds[1] != 1500:
+            failures.append("companion-order thresholds not parsed")
+        if mins[0] != 205 or maxs[0] != 1795 or invs[0] != 1:
+            failures.append("companion-order calibration not parsed")
+        if mins[1] != 172 or maxs[1] != 1811 or invs[1] != 0:
+            failures.append("companion-order calibration defaults wrong")
 
     if parse_map_json('{"a0":0}') is not None:
         failures.append("partial map json should fail")

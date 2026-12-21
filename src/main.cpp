@@ -5,10 +5,116 @@
 #include <pico/bootrom.h>
 #include <EEPROM.h>
 #include <math.h>
+#include <hardware/sync.h>
 
 #include "transport/CRSF_UART.h"
 #include "parser/CRSF_Parser.h"
 #include "processing/RC_Processor.h"
+
+// ==================== USB-SAFE CDC SERIAL ====================
+// Adafruit TinyUSB's RP2040 port runs tud_task() in a software IRQ
+// (usb_task_irq) while the Arduino core calls TinyUSB from the main loop
+// (Serial.*, yield()->TinyUSB_Device_FlushCDC). Its DCD endpoint locking
+// (hw_endpoint_lock_update) is a no-op, so a USB IRQ preempting a main-context
+// TinyUSB call (HID report, CDC FIFO write, CDC flush, CDC read) can corrupt
+// endpoint or FIFO state and hang the firmware - reproduced both inside
+// usb_hid.sendReport() and in the CDC path when the companion streamed
+// telemetry while the host was slow to drain it.
+//
+// Fix: every main-context TinyUSB call runs with interrupts disabled, and the
+// main loop never blocks on Serial output. Prints go to a software ring
+// buffer drained into the CDC TX FIFO in bounded chunks from loop(), so a slow
+// or stalled host can never stall the HID/gamepad loop.
+#define USB_TX_BUFFER_SIZE 4096
+static uint8_t usbTxBuffer[USB_TX_BUFFER_SIZE];
+static volatile uint16_t usbTxHead = 0;
+static volatile uint16_t usbTxTail = 0;
+
+// Keep a reference to the real Arduino CDC object before aliasing Serial.
+static Adafruit_USBD_CDC& rawUsbSerial = Serial;
+
+class UsbSafeSerial : public Print {
+public:
+    void begin(unsigned long baud = 115200) { rawUsbSerial.begin((uint32_t)baud); }
+    explicit operator bool() const { return true; }
+
+    size_t write(uint8_t c) override { return write(&c, 1); }
+
+    size_t write(const uint8_t* data, size_t len) override {
+        size_t accepted = 0;
+        while (accepted < len) {
+            uint16_t head = usbTxHead;
+            uint16_t next = (uint16_t)((head + 1) % USB_TX_BUFFER_SIZE);
+            if (next == usbTxTail) break; // buffer full: drop, never block
+            usbTxBuffer[head] = data[accepted++];
+            usbTxHead = next;
+        }
+        return accepted;
+    }
+
+    int available() {
+        uint32_t save = save_and_disable_interrupts();
+        int n = (int)tud_cdc_n_available(0);
+        restore_interrupts(save);
+        return n;
+    }
+
+    int peek() {
+        uint8_t ch = 0;
+        uint32_t save = save_and_disable_interrupts();
+        bool ok = tud_cdc_n_peek(0, &ch);
+        restore_interrupts(save);
+        return ok ? (int)ch : -1;
+    }
+
+    int read() {
+        uint32_t save = save_and_disable_interrupts();
+        int c = (int)tud_cdc_n_read_char(0);
+        restore_interrupts(save);
+        return c;
+    }
+
+    void flush() {}
+    int availableForWrite() { return USB_TX_BUFFER_SIZE - 2; }
+};
+
+static UsbSafeSerial usbSerial;
+#define Serial usbSerial
+
+// Drain buffered output into the CDC TX FIFO without blocking. Caps work per
+// call so HID updates are not delayed.
+static void usbSerialPump() {
+    if (usbTxTail == usbTxHead) return;
+    uint8_t chunk[64];
+    uint8_t n = 0;
+    uint32_t save = save_and_disable_interrupts();
+    if (tud_cdc_n_connected(0)) {
+        uint32_t space = tud_cdc_n_write_available(0);
+        if (space > sizeof(chunk)) space = sizeof(chunk);
+        uint16_t tail = usbTxTail;
+        while (n < space && tail != usbTxHead) {
+            chunk[n++] = usbTxBuffer[tail];
+            tail = (uint16_t)((tail + 1) % USB_TX_BUFFER_SIZE);
+        }
+        if (n > 0) {
+            uint32_t written = tud_cdc_n_write(0, chunk, n);
+            if (written > 0) {
+                usbTxTail = (uint16_t)((usbTxTail + written) % USB_TX_BUFFER_SIZE);
+            }
+            tud_cdc_n_write_flush(0);
+        }
+    }
+    restore_interrupts(save);
+}
+
+// Override the core's weak yield() (called between loop() iterations) so it
+// does not run TinyUSB_Device_FlushCDC() unprotected against the USB IRQ.
+extern "C" void yield() {
+    TinyUSB_Device_Task();
+    uint32_t save = save_and_disable_interrupts();
+    tud_cdc_n_write_flush(0);
+    restore_interrupts(save);
+}
 
 // ==================== PINS & CONSTANTS ====================
 #define CRSF_RX_PIN     1
@@ -373,69 +479,56 @@ int readIntFromJson(const String& json, const String& key, int start, int& value
 }
 
 bool parseMapJson(const String& json, int axes[6], int buttons[16], int thresholds[16], int mins[6], int maxs[6], int invs[6]) {
-    int pos = 0;
+    // Keys are looked up from the start of the object (quoted, so unique),
+    // independent of the order emitted by the companion app (the Rust-release
+    // companion emits a0,min0,max0,inv0,...,b0,t0,...).
+    int end = 0;
     for (int i = 0; i < 6; i++) {
         int v = 0;
-        int next = 0;
-        if (readIntFromJson(json, String("a") + String(i), pos, v, next) != 0) return false;
+        if (readIntFromJson(json, String("a") + String(i), 0, v, end) != 0) return false;
         if (v < 0 || v >= 16) return false;
         axes[i] = v;
-        pos = next;
     }
     for (int i = 0; i < 16; i++) {
         int b = 0;
-        int next = 0;
-        if (readIntFromJson(json, String("b") + String(i), pos, b, next) != 0) return false;
+        if (readIntFromJson(json, String("b") + String(i), 0, b, end) != 0) return false;
         if (b < 0 || b >= 16) return false;
         buttons[i] = b;
-        pos = next;
     }
     for (int i = 0; i < 16; i++) {
         int t = 1500;
-        int next = 0;
-        if (readIntFromJson(json, String("t") + String(i), pos, t, next) != 0) {
+        if (readIntFromJson(json, String("t") + String(i), 0, t, end) != 0) {
             thresholds[i] = 1500;
-            pos = next > 0 ? next : pos;
             continue;
         }
         if (t < 900 || t > 1900) return false;
         thresholds[i] = t;
-        pos = next;
     }
     for (int i = 0; i < 6; i++) {
         int m = 172;
-        int next = 0;
-        if (readIntFromJson(json, String("min") + String(i), pos, m, next) != 0) {
+        if (readIntFromJson(json, String("min") + String(i), 0, m, end) != 0) {
             mins[i] = 172;
-            pos = next > 0 ? next : pos;
             continue;
         }
         if (m < 0 || m > 3000) return false;
         mins[i] = m;
-        pos = next;
     }
     for (int i = 0; i < 6; i++) {
         int x = 1811;
-        int next = 0;
-        if (readIntFromJson(json, String("max") + String(i), pos, x, next) != 0) {
+        if (readIntFromJson(json, String("max") + String(i), 0, x, end) != 0) {
             maxs[i] = 1811;
-            pos = next > 0 ? next : pos;
             continue;
         }
         if (x < 0 || x > 3000) return false;
         maxs[i] = x;
-        pos = next;
     }
     for (int i = 0; i < 6; i++) {
         int v = 0;
-        int next = 0;
-        if (readIntFromJson(json, String("inv") + String(i), pos, v, next) != 0) {
+        if (readIntFromJson(json, String("inv") + String(i), 0, v, end) != 0) {
             invs[i] = 0;
-            pos = next > 0 ? next : pos;
             continue;
         }
         invs[i] = v ? 1 : 0;
-        pos = next;
     }
     return true;
 }
@@ -592,7 +685,10 @@ void handleCLI() {
             inputBuff = "";
             Serial.print("# ");
         } else {
-            if (inputBuff.length() < 256) inputBuff += c;
+            // 1024-byte CLI line buffer: the Rust-release companion's compact
+            // `app set map <json>` payload is ~550 bytes (upstream's old
+            // 256-byte cap truncated it and rejected the mapping).
+            if (inputBuff.length() < 1024) inputBuff += c;
         }
     }
 }
@@ -615,6 +711,7 @@ void setup() {
 }
 
 void loop() {
+    usbSerialPump();
     uint32_t now = millis();
     static uint32_t loop0Counter = 0;
     loop0Counter++;
@@ -743,9 +840,21 @@ void loop() {
             if (ch[buttonMap[i]] > buttonThreshold[i]) report.buttons |= (1UL << i);
         }
 
+        // The Adafruit TinyUSB RP2040 port runs tud_task() in a software IRQ
+        // (usb_task_irq) concurrently with the main loop and its DCD endpoint
+        // locking (hw_endpoint_lock_update) is a no-op. With the receiver
+        // active and the companion streaming telemetry (100 ms pushes) a USB
+        // IRQ preempting the HID report call can leave the HID IN endpoint
+        // state inconsistent; the firmware then hangs inside
+        // usb_hid.sendReport() after a short while (reproduced within 0.2 s
+        // at 330 Hz CRSF + telemetry 100 ms, stage marker stuck at the HID
+        // send). Keep this short, non-blocking USB call atomic w.r.t. the USB
+        // interrupt so tud_task() cannot run in the middle of it.
+        uint32_t usbIrqSave = save_and_disable_interrupts();
         if (usb_hid.ready()) {
             usb_hid.sendReport(1, &report, sizeof(report));
         }
+        restore_interrupts(usbIrqSave);
         uint32_t elapsed = micros() - t0;
         processSamples[processSampleIdx] = elapsed;
         processSampleIdx = (processSampleIdx + 1) % 64;

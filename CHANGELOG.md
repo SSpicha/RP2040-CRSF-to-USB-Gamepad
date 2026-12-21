@@ -1,5 +1,47 @@
 # Changelog
 
+## [Unreleased] — Companion + receiver hang fix, Rust-release companion compatibility
+
+### Fixed
+- **Firmware hang when the companion streams telemetry while the receiver is active.**
+  Reproduced with 330 Hz CRSF + `LinkStatistics` and `app sub telemetry 100`: the firmware
+  stopped responding (USB dead, even `app ping` blocked) within ~0.2 s. Stage markers in
+  watchdog scratch registers pinned the first hang inside `usb_hid.sendReport()`, and a
+  harsher variant (telemetry every 50 ms + `app ping` every 250 ms while the host drained
+  the CDC slowly) hung it again in the CDC path, with HID reports degrading from ~1000/s
+  to ~48/s and freezing their values before the device went silent.
+  Root cause: the Adafruit TinyUSB RP2040 port runs `tud_task()` in a software IRQ
+  (`usb_task_irq`) concurrently with main-loop TinyUSB API calls, and its DCD endpoint
+  locking (`hw_endpoint_lock_update`) is a no-op (still a TODO in TinyUSB 3.8.3 and
+  upstream master). A USB IRQ preempting `usb_hid.ready()/sendReport()`, a CDC TX/RX FIFO
+  operation or the core's `yield()->TinyUSB_Device_FlushCDC()` could corrupt endpoint/FIFO
+  state and hang the firmware. The old blocking `Serial.printf` telemetry push made it
+  worse: when the host fell behind, it sat in `Adafruit_USBD_CDC::write()` calling
+  `yield()` and stalled the whole gamepad loop.
+  Fix (all in `src/main.cpp`):
+  - HID report sending runs with interrupts disabled.
+  - `Serial` is replaced by a non-blocking wrapper: prints go into a 4 KB software ring
+    buffer drained in ≤64-byte chunks from `loop()` (never blocks), and every main-context
+    CDC call (`tud_cdc_n_available/read_char/peek`, `tud_cdc_n_write/write_flush`) runs
+    with interrupts disabled.
+  - `yield()` is overridden with a guarded version so the core's per-iteration
+    `TinyUSB_Device_FlushCDC()` cannot race the USB task IRQ.
+  Verified on hardware: (1) 4-minute companion-like run with 330 Hz CRSF + LinkStatistics,
+  telemetry every 100 ms and `app ping` / `app get status` every 5 s — 2400+ statuses,
+  `loop0_hz` ≈ 2670, `loop1_hz` ≈ 13 150, `process_avg_us` ≈ 13, free heap stable,
+  no stalls; (2) stress run with 20 s slow-reader backpressure phases (telemetry 50 ms +
+  commands every 200 ms while reading nothing), then normal 40 s companion-like loop and
+  another 20 s backpressure phase — CLI answers after backlog, statuses arrive at the
+  requested cadence, HID reports stay at ~1000/s and follow channel changes.
+
+### Changed
+- **CLI line buffer 256 → 1024 bytes** and **order-independent `app set map <json>` parsing**:
+  the new companion from the Rust fork release emits a ~550-byte compact payload with keys
+  interleaved per axis (`a0,min0,max0,inv0,...,b0,t0,...`). The old 256-byte cap truncated it
+  and the sequential key parser only applied channels (thresholds/calibration/invert fell back
+  to defaults). Both are fixed; `tests/test_map_json.py` covers the companion key order and
+  runs in CI.
+
 ## [4.1.4-beta] — Axis Calibration & Live Gamepad Preview
 
 ### Added

@@ -3,11 +3,19 @@
 A high-performance bridge converting **CRSF (ExpressLRS/Crossfire)** signals into a standard **USB HID Gamepad**.
 
 ## Beta status
-This branch, `feature/companion-app-v1`, is a **beta** release. The companion app and firmware changes are usable, but some edges are still rough. Expect follow-up fixes for stability and docs.
+This branch, `feature/companion-app-v2-local` (continuing the `feature/companion-app-v2` beta line), is a **beta** release. The companion app and firmware changes are usable, but some edges are still rough. Expect follow-up fixes for stability and docs.
 
 ## Known limitations
 - Companion-web forces `115200` baud for the CLI interface.
 - Core 0/Core 1 synchronization uses a mutex; however, stability has been improved with increased timeouts.
+- Companion app: use the new companion from the Rust fork release
+  (`https://sspicha.github.io/RP2040-CRSF-Gamepad-RS/` or its `companion-app.html`);
+  the firmware now accepts its ~550-byte `app set map <json>` payload and key order.
+  The bundled `companion-web/` source is the older beta UI.
+- Fixed (unreleased): firmware hang while the companion streamed telemetry with an
+  active receiver. Main-context TinyUSB calls (HID report, CDC read/write/flush, `yield()`)
+  are now serialized against the USB task IRQ, and `Serial` output is buffered and
+  non-blocking so a slow host can never stall the gamepad loop — see `CHANGELOG.md`.
 
 ## How to test (beta checklist)
 - [ ] Flash `release/firmware.uf2`

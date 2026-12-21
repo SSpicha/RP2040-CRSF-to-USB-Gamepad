@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-labelledby="wiringTitle wiringDesc">
+  <title id="wiringTitle">RP2040 CRSF to USB Gamepad device wiring diagram</title>
+  <desc id="wiringDesc">Raspberry Pi Pico wired to a CRSF/ELRS receiver: receiver TX to GP1 (physical pin 2, UART0 RX), receiver GND to Pico GND, receiver VCC to 5V or 3V3. Optional receiver RX to GP0 (physical pin 1, UART0 TX) for serialpassthrough. Optional WS2812 status LED data on GP16 (physical pin 21). USB to a PC provides a HID gamepad and a CDC-ACM serial CLI port.</desc>
+  <defs>
+    <style>
+      .t { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+      .title { font-size: 21px; font-weight: 700; fill: #e8eefc; }
+      .subtitle { font-size: 12.5px; fill: #8ea4c6; }
+      .boxtitle { font-size: 15.5px; font-weight: 700; fill: #e8eefc; }
+      .cardtitle { font-size: 13.5px; font-weight: 700; }
+      .pin { font-size: 12.5px; font-weight: 700; fill: #e8eefc; }
+      .pinsub { font-size: 10.5px; fill: #9fb3d3; }
+      .row { font-size: 11.5px; }
+      .small { font-size: 10px; }
+      .wirelabel { font-size: 10.5px; font-weight: 700; }
+      .footer { font-size: 11px; fill: #a9bbd8; }
+    </style>
+    <marker id="arrGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#42c983"/>
+    </marker>
+    <marker id="arrCyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#67d6ff"/>
+    </marker>
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6ea8ff"/>
+    </marker>
+    <marker id="arrGold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#f6c453"/>
+    </marker>
+  </defs>
+
+  <!-- background -->
+  <rect x="0" y="0" width="960" height="560" rx="18" fill="#0b111b"/>
+  <rect x="1" y="1" width="958" height="558" rx="18" fill="none" stroke="#22304a" stroke-width="2"/>
+
+  <!-- headings -->
+  <text class="t title" x="30" y="36">RP2040 CRSF to USB Gamepad — device wiring</text>
+  <text class="t subtitle" x="30" y="58">Raspberry Pi Pico (RP2040) + CRSF/ELRS receiver + optional WS2812 status LED · USB to PC</text>
+
+  <!-- PC -->
+  <rect x="350" y="80" width="260" height="62" rx="12" fill="#111c2e" stroke="#6ea8ff" stroke-width="1.5"/>
+  <text class="t boxtitle" x="480" y="106" text-anchor="middle">USB to PC</text>
+  <text class="t pinsub" x="480" y="125" text-anchor="middle">HID gamepad + CDC-ACM CLI</text>
+  <line x1="480" y1="146" x2="480" y2="185" stroke="#6ea8ff" stroke-width="2.2" marker-end="url(#arrBlue)" marker-start="url(#arrBlue)"/>
+
+  <!-- Pico -->
+  <rect x="370" y="190" width="250" height="290" rx="16" fill="#0f1a2c" stroke="#6ea8ff" stroke-width="1.8"/>
+  <text class="t boxtitle" x="495" y="216" text-anchor="middle">Raspberry Pi Pico (RP2040)</text>
+  <text class="t pinsub" x="495" y="233" text-anchor="middle">UART0 · 420000 8N1 · CRSF</text>
+
+  <!-- Pico left pins -->
+  <circle cx="370" cy="270" r="4.5" fill="#42c983"/>
+  <text class="t pin" x="383" y="266">GP1 · physical pin 2</text>
+  <text class="t pinsub" x="383" y="281">UART0 RX ← receiver TX</text>
+
+  <circle cx="370" cy="330" r="4.5" fill="#67d6ff"/>
+  <text class="t pin" x="383" y="326">GP0 · physical pin 1</text>
+  <text class="t pinsub" x="383" y="341">UART0 TX → receiver RX (optional)</text>
+
+  <circle cx="370" cy="390" r="4.5" fill="#9fb3d3"/>
+  <text class="t pin" x="383" y="386">GND · physical pin 3</text>
+  <text class="t pinsub" x="383" y="401">common ground (any GND pin)</text>
+
+  <!-- Pico right pin -->
+  <circle cx="620" cy="300" r="4.5" fill="#f6c453"/>
+  <text class="t pin" x="607" y="296" text-anchor="end">GP16 · physical pin 21</text>
+  <text class="t pinsub" x="607" y="311" text-anchor="end">WS2812 data out</text>
+
+  <!-- Pico footer notes -->
+  <line x1="388" y1="424" x2="602" y2="424" stroke="#22304a" stroke-width="1"/>
+  <text class="t pinsub" x="495" y="443" text-anchor="middle">Status LED (GP16 WS2812): green/cyan link, red failsafe</text>
+  <text class="t pinsub" x="495" y="460" text-anchor="middle">USB: HID gamepad + CDC-ACM COM port</text>
+
+  <!-- CRSF receiver -->
+  <rect x="24" y="215" width="226" height="150" rx="12" fill="#102018" stroke="#42c983" stroke-width="1.5"/>
+  <text class="t cardtitle" x="38" y="242" fill="#d9f5e6">CRSF receiver (ELRS)</text>
+  <text class="t row" x="38" y="262" fill="#bfe8d2">TX → GP1 (UART0 RX)</text>
+  <text class="t row" x="38" y="282" fill="#bfe8d2">GND ↔ Pico GND</text>
+  <text class="t row" x="38" y="302" fill="#bfe8d2">VCC ← 5V / 3V3 (per receiver)</text>
+  <text class="t small" x="38" y="324" fill="#7fa894">CRSF 420000 8N1 · one TX source on GP1</text>
+  <line x1="38" y1="336" x2="236" y2="336" stroke="#1d3a2c" stroke-width="1"/>
+  <text class="t small" x="38" y="352" fill="#8fc7aa">RX pad is optional (serialpassthrough only)</text>
+  <circle cx="250" cy="270" r="4.5" fill="#42c983"/>
+  <circle cx="250" cy="330" r="4.5" fill="#67d6ff"/>
+
+  <!-- GP1 wire: receiver TX -> Pico RX -->
+  <line x1="250" y1="270" x2="365" y2="270" stroke="#42c983" stroke-width="2.4" marker-end="url(#arrGreen)"/>
+  <text class="t wirelabel" x="312" y="261" fill="#8fe0b8" text-anchor="middle">receiver TX</text>
+
+  <!-- GP0 wire: Pico TX -> receiver RX (optional passthrough) -->
+  <line x1="370" y1="330" x2="255" y2="330" stroke="#67d6ff" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#arrCyan)"/>
+  <text class="t wirelabel" x="312" y="321" fill="#9fe4ff" text-anchor="middle">optional passthrough</text>
+
+  <!-- receiver power note pointing up to Pico power pins -->
+  <text class="t small" x="140" y="405" fill="#7fa894" text-anchor="middle">Power: Pico VBUS/VSYS (5 V) or 3V3 → receiver VCC</text>
+
+  <!-- WS2812 -->
+  <rect x="700" y="255" width="236" height="110" rx="12" fill="#10202a" stroke="#67d6ff" stroke-width="1.5"/>
+  <text class="t cardtitle" x="714" y="280" fill="#d9f2ff">WS2812 status LED (optional)</text>
+  <text class="t row" x="714" y="302" fill="#bfe3f2">DIN ← GP16 (physical pin 21)</text>
+  <text class="t row" x="714" y="321" fill="#bfe3f2">VCC 5V / GND · data 3.3 V logic</text>
+  <text class="t row" x="714" y="340" fill="#bfe3f2">GRB, brightness 40</text>
+  <text class="t small" x="714" y="357" fill="#86b8cc">orange PT · red failsafe · green link</text>
+  <circle cx="700" cy="300" r="4.5" fill="#f6c453"/>
+
+  <!-- GP16 -> WS2812 -->
+  <line x1="624" y1="300" x2="692" y2="300" stroke="#f6c453" stroke-width="2.4" marker-end="url(#arrGold)"/>
+  <text class="t wirelabel" x="658" y="291" fill="#f6c453" text-anchor="middle">data</text>
+
+  <!-- footer -->
+  <rect x="24" y="508" width="912" height="40" rx="10" fill="#0e1726" stroke="#22304a" stroke-width="1"/>
+  <text class="t footer" x="480" y="523" text-anchor="middle">All devices share GND (Pico physical pin 3 or any GND pin). CRSF runs at 420000 8N1 on UART0: GP1 = RX (physical pin 2), GP0 = TX (physical pin 1).</text>
+  <text class="t footer" x="480" y="538" text-anchor="middle">GP1 takes the receiver TX only. A USB-UART adapter is not part of the device — it is only a bench tool for the simulator harness and passthrough tests.</text>
+</svg>

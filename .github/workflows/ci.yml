@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [ main, feature/companion-app-v2 ]
+    branches: [ main, feature/companion-app-v2, feature/companion-app-v2-local ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, feature/companion-app-v2-local ]
 
 jobs:
   tests:

@@ -17,6 +17,7 @@ jobs:
       - run: python tests/test_snapshot_sync.py
       - run: python tests/test_bounded_mutex.py
       - run: python tests/test_parser_transport.py
+      - run: python tests/test_map_json.py
 
   firmware:
     runs-on: ubuntu-latest

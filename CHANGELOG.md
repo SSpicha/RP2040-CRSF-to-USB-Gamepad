@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- MIT license (`LICENSE`), third-party notices (`THIRD_PARTY_NOTICES.md`) and a
+  license badge/README section; `companion-web/package.json` now declares `"license": "MIT"`.
+
 ## [4.2.0] — 2026-12-21 — Companion + receiver hang fix, Rust-release companion compatibility
 
 First stable release of the 4.1/4.2 line; supersedes the `4.1.0-beta` prerelease and the

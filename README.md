@@ -10,6 +10,7 @@
 ![Input](https://img.shields.io/badge/input-CRSF%20%2F%20ELRS-42c983)
 ![USB](https://img.shields.io/badge/USB-HID%20gamepad%20%2B%20CDC-6ea8ff)
 ![Companion](https://img.shields.io/badge/companion-Web%20Serial-ff9f1c)
+[![License: MIT](https://img.shields.io/badge/license-MIT-42c983.svg)](LICENSE)
 
 [Features](#features) · [Quick start](#quick-start) · [Wiring](#wiring) · [Companion apps](#companion-apps) · [CLI reference](#cli-reference) · [Development](#development--testing) · [Changelog](CHANGELOG.md)
 
@@ -198,6 +199,10 @@ CI (`.github/workflows/ci.yml`) runs the host tests, the PlatformIO firmware bui
 - **v4.2.0** (latest, 2026-12-21) — USB hang fix for companion telemetry + active receiver, Rust-release companion compatibility, `version` reports `4.2.0`. See [`CHANGELOG.md`](CHANGELOG.md).
 - `4.1.x-beta` changes (calibration, live preview, hardware UART, companion app) are included in v4.2.0.
 - The old v4.0 `main` line is preserved in the [`archive/v4.0-main`](https://github.com/SSpicha/RP2040-CRSF-to-USB-Gamepad/tree/archive/v4.0-main) branch (and tag `v4.0`); `main` is the active line.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE). Third-party components (Adafruit TinyUSB, Adafruit NeoPixel, Arduino-Pico core, companion-web dependencies) keep their own licenses — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ---
 

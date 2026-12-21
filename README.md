@@ -3,7 +3,7 @@
 A high-performance bridge converting **CRSF (ExpressLRS/Crossfire)** signals into a standard **USB HID Gamepad**.
 
 ## Beta status
-This branch, `feature/companion-app-v1`, is a **beta** release. The companion app and firmware changes are usable, but some edges are still rough. Expect follow-up fixes for stability and docs.
+This branch, `feature/companion-app-v2-local` (continuing the `feature/companion-app-v2` beta line), is a **beta** release. The companion app and firmware changes are usable, but some edges are still rough. Expect follow-up fixes for stability and docs.
 
 ## Known limitations
 - Companion-web forces `115200` baud for the CLI interface.

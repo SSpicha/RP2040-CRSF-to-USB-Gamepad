@@ -12,7 +12,7 @@
 [![Companion](https://img.shields.io/badge/companion-RP2040--CRSF--Companion-ff9f1c)](https://github.com/SSpicha/RP2040-CRSF-Companion)
 [![License: MIT](https://img.shields.io/badge/license-MIT-42c983.svg)](LICENSE)
 
-[Features](#features) · [Quick start](#quick-start) · [Wiring](#wiring) · [Companion apps](#companion-apps) · [CLI reference](#cli-reference) · [Development](#development--testing) · [Changelog](CHANGELOG.md)
+[Features](#features) · [Quick start](#quick-start) · [Wiring](#wiring) · [3D case](#3d-printed-case) · [Companion app](#companion-app) · [CLI reference](#cli-reference) · [Development](#development--testing) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -83,6 +83,17 @@ save
 
 Match the baud to your receiver: **420 000** for ELRS, **230 400** for Crossfire. Passthrough reboots the Pico after 5 s of inactivity to return to gamepad mode.
 </details>
+
+## 3D-printed case
+
+A 3D-printable enclosure for the device (design by Spicha) is available on:
+
+- [Printables — RP2040 CRSF to USB Gamepad](https://www.printables.com/model/1657670-rp2040-crsf-to-usb-gamepad)
+- [Thingiverse — RP2040 CRSF to USB Gamepad](https://www.thingiverse.com/thing:7326230)
+
+<img src="docs/images/enclosure-photo.jpg" alt="3D-printed enclosure (shown open) with an RP2040 board and an ELRS receiver" width="720">
+
+*3D-printed case (shown open) with an RP2040 board and an ELRS receiver wired inside.*
 
 ## Companion app
 

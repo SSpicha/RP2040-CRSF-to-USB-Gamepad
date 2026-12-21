@@ -2,24 +2,20 @@
 
 A high-performance bridge converting **CRSF (ExpressLRS/Crossfire)** signals into a standard **USB HID Gamepad**.
 
-## Beta status
-This branch, `feature/companion-app-v2-local` (continuing the `feature/companion-app-v2` beta line), is a **beta** release. The companion app and firmware changes are usable, but some edges are still rough. Expect follow-up fixes for stability and docs.
+## Status (v4.2.0)
+Firmware **v4.2.0** is the current release of the active `main` line (developed on `feature/companion-app-v2-local`; the old v4.0 `main` line is archived under `archive/v4.0-main`). The firmware is considered stable; the bundled `companion-web/` UI remains a beta interface, and the recommended companion app is the single-file companion from the Rust fork release. See `CHANGELOG.md` and the `v4.2.0` release notes for the USB hang fix (companion telemetry + active receiver).
 
 ## Known limitations
 - Companion-web forces `115200` baud for the CLI interface.
 - Core 0/Core 1 synchronization uses a mutex; however, stability has been improved with increased timeouts.
 - Companion app: use the new companion from the Rust fork release
   (`https://sspicha.github.io/RP2040-CRSF-Gamepad-RS/` or its `companion-app.html`);
-  the firmware now accepts its ~550-byte `app set map <json>` payload and key order.
+  firmware v4.2.0 accepts its ~550-byte `app set map <json>` payload and key order.
   The bundled `companion-web/` source is the older beta UI.
-- Fixed (unreleased): firmware hang while the companion streamed telemetry with an
-  active receiver. Main-context TinyUSB calls (HID report, CDC read/write/flush, `yield()`)
-  are now serialized against the USB task IRQ, and `Serial` output is buffered and
-  non-blocking so a slow host can never stall the gamepad loop — see `CHANGELOG.md`.
 
-## How to test (beta checklist)
+## How to test (checklist)
 - [ ] Flash `release/firmware.uf2`
-- [ ] Open `release/companion-app.html` and verify the device appears in the browser Serial picker
+- [ ] Open `release/companion-app.html` (or the Rust fork companion) and verify the device appears in the browser Serial picker
 - [ ] Complete an axis/button remap and reboot the board; confirm mapping persists
 - [ ] Subscribe to telemetry (`app sub telemetry 100`) and watch RSSI/LQ/SNR for ~2 minutes
 - [ ] Toggle demo mode in the web app to validate UI without hardware
@@ -34,8 +30,8 @@ This branch, `feature/companion-app-v2-local` (continuing the `feature/companion
 *   **Real-time Visualization**: Schematic gamepad in the browser to monitor all channels, button states, and trigger (LT/RT) travel.
 
 ## Getting Started
-1. **Flashing**: Flash `firmware.uf2` to your RP2040 device using the bootloader mode.
-2. **Connecting**: Open `companion-app.html` in a Web Serial API compatible browser (Chrome, Edge).
+1. **Flashing**: Flash `release/firmware.uf2` to your RP2040 device using the bootloader mode.
+2. **Connecting**: Open `release/companion-app.html` (or the recommended single-file companion from the Rust fork release) in a Web Serial API compatible browser (Chrome, Edge).
 3. **Configuration**:
     - Click **Connect** and select your device.
     - Use the **Axes Mapping** table to assign channels.

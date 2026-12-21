@@ -1,6 +1,9 @@
 # Changelog
 
-## [Unreleased] — Companion + receiver hang fix, Rust-release companion compatibility
+## [4.2.0] — 2026-12-21 — Companion + receiver hang fix, Rust-release companion compatibility
+
+First stable release of the 4.1/4.2 line; supersedes the `4.1.0-beta` prerelease and the
+unreleased `4.1.1-beta`–`4.1.4-beta` changes listed below.
 
 ### Fixed
 - **Firmware hang when the companion streams telemetry while the receiver is active.**
@@ -27,12 +30,13 @@
   - `yield()` is overridden with a guarded version so the core's per-iteration
     `TinyUSB_Device_FlushCDC()` cannot race the USB task IRQ.
   Verified on hardware: (1) 4-minute companion-like run with 330 Hz CRSF + LinkStatistics,
-  telemetry every 100 ms and `app ping` / `app get status` every 5 s — 2400+ statuses,
-  `loop0_hz` ≈ 2670, `loop1_hz` ≈ 13 150, `process_avg_us` ≈ 13, free heap stable,
-  no stalls; (2) stress run with 20 s slow-reader backpressure phases (telemetry 50 ms +
-  commands every 200 ms while reading nothing), then normal 40 s companion-like loop and
-  another 20 s backpressure phase — CLI answers after backlog, statuses arrive at the
-  requested cadence, HID reports stay at ~1000/s and follow channel changes.
+  telemetry every 100 ms and `app ping` / `app get status` every 5 s — 2416 statuses,
+  `loop0_hz` ≈ 2645, `loop1_hz` ≈ 13 090, `process_avg_us` ≈ 14, free heap stable
+  (236 824 B), no stalls; (2) stress run with 20 s slow-reader backpressure phases
+  (telemetry 50 ms + commands every 200 ms while reading nothing), a normal 40 s
+  companion-like loop (811 statuses, 39 554 HID reports at ~1000/s) and another 20 s
+  backpressure phase — CLI answers after backlog, statuses arrive at the requested
+  cadence, HID reports keep flowing and follow channel changes.
 
 ### Changed
 - **CLI line buffer 256 → 1024 bytes** and **order-independent `app set map <json>` parsing**:
@@ -41,6 +45,10 @@
   and the sequential key parser only applied channels (thresholds/calibration/invert fell back
   to defaults). Both are fixed; `tests/test_map_json.py` covers the companion key order and
   runs in CI.
+- **`version` command** now reports `RP2040-CRSF-Bridge 4.2.0` (was `4.0.0`).
+- **`release/firmware.uf2`** refreshed (280 KiB) and `release/companion-app.html` rebuilt;
+  checksums are listed in `release/SHA256SUMS.txt` and attached to the GitHub release.
+- **CI** runs on pushes/PRs for the active line; `tests/test_map_json.py` added to CI.
 
 ## [4.1.4-beta] — Axis Calibration & Live Gamepad Preview
 

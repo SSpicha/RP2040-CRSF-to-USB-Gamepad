@@ -12,6 +12,7 @@
 - [x] CLI build safety fix in `handleCLI()`: replaced `String::contains()` with `String::indexOf() >= 0`.
 - [x] CI workflow: added `.github/workflows/ci.yml` with tests + firmware jobs. Verified locally.
 - [x] PR preparation: decided to continue in `feature/companion-app-v2`; `main` has unrelated history and will stay separate for now.
+- [x] Release v4.2.0: USB hang fix + Rust-release companion compatibility; old v4.0 `main` archived as `archive/v4.0-main`, active line promoted to `main`.
 
 ## Up next
 - [x] Review Core0/Core1 blocking path and choose spin_lock vs optional double-buffer tradeoff. Decision: keep bounded mutex on Core0, skip double-buffer (low latency path ~2 µs CS, no over-engineering).

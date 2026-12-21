@@ -544,7 +544,7 @@ void handleCLI() {
                 bool changed = false;
                 
                 if (inputBuff == "version") {
-                    Serial.println("Betaflight / RP2040-CRSF-Bridge 4.0.0");
+                    Serial.println("Betaflight / RP2040-CRSF-Bridge 4.2.0");
                 } else if (inputBuff == "status") {
                     Serial.printf("Link: %s, Rate: %lu Hz, Smoothing: %s, Cutoff: %.1f Hz\n", 
                         sharedData.link ? "YES" : "NO",

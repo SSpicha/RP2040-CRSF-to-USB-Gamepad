@@ -6,6 +6,15 @@
 - MIT license (`LICENSE`), third-party notices (`THIRD_PARTY_NOTICES.md`) and a
   license badge/README section; `companion-web/package.json` now declares `"license": "MIT"`.
 
+### Changed
+- Shared Web Serial companion extracted to
+  [SSpicha/RP2040-CRSF-Companion](https://github.com/SSpicha/RP2040-CRSF-Companion)
+  (v0.3.0, MIT): removed the old beta `companion-web/`, `start-companion.bat`
+  and `release/companion-app.html` from `main`, dropped the `companion-web` CI
+  job, refreshed README screenshots/links and `release/SHA256SUMS.txt` (firmware
+  only). The companion now has its own Pages site, CI and releases; the v4.2.0
+  release asset `companion-app.html` remains available as history.
+
 ## [4.2.0] — 2026-12-21 — Companion + receiver hang fix, Rust-release companion compatibility
 
 First stable release of the 4.1/4.2 line; supersedes the `4.1.0-beta` prerelease and the

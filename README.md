@@ -9,7 +9,7 @@
 ![MCU](https://img.shields.io/badge/MCU-RP2040-6ea8ff)
 ![Input](https://img.shields.io/badge/input-CRSF%20%2F%20ELRS-42c983)
 ![USB](https://img.shields.io/badge/USB-HID%20gamepad%20%2B%20CDC-6ea8ff)
-![Companion](https://img.shields.io/badge/companion-Web%20Serial-ff9f1c)
+[![Companion](https://img.shields.io/badge/companion-RP2040--CRSF--Companion-ff9f1c)](https://github.com/SSpicha/RP2040-CRSF-Companion)
 [![License: MIT](https://img.shields.io/badge/license-MIT-42c983.svg)](LICENSE)
 
 [Features](#features) · [Quick start](#quick-start) · [Wiring](#wiring) · [Companion apps](#companion-apps) · [CLI reference](#cli-reference) · [Development](#development--testing) · [Changelog](CHANGELOG.md)
@@ -20,18 +20,11 @@
 
 Turn channel data from an **ExpressLRS / Crossfire (CRSF)** receiver into a standard **USB HID gamepad** (6 axes, 32 buttons) using a **Raspberry Pi Pico (RP2040)** — for flight simulators, games, and anything that expects a joystick. Axis/button mapping, per-axis calibration and live telemetry are configured from a **Web Serial companion app**, no reflashing required.
 
-<table>
-<tr>
-<td width="50%" valign="top">
-<img src="docs/images/companion-web.png" alt="Bundled companion-web in demo mode: live gamepad preview and channels">
-<p align="center"><b>Bundled <code>companion-web</code> (beta UI)</b> — demo mode, live gamepad preview, mapping, calibration, telemetry</p>
-</td>
-<td width="50%" valign="top">
-<img src="docs/images/rust-companion.png" alt="Recommended single-file companion from the Rust fork release">
-<p align="center"><b>Recommended companion</b> — single-file build from the <a href="https://github.com/SSpicha/RP2040-CRSF-Gamepad-RS/releases/latest">Rust fork release</a></p>
-</td>
-</tr>
-</table>
+<p align="center">
+<img src="docs/images/companion.png" alt="RP2040 CRSF Companion in demo mode: telemetry cards, history sparklines, live gamepad preview and channel bars">
+</p>
+
+<p align="center"><b>Shared Web Serial companion:</b> <a href="https://github.com/SSpicha/RP2040-CRSF-Companion">RP2040-CRSF-Companion</a> — hosted at <a href="https://sspicha.github.io/RP2040-CRSF-Companion/">sspicha.github.io/RP2040-CRSF-Companion</a> (<a href="https://sspicha.github.io/RP2040-CRSF-Companion/?demo=1">demo mode</a> without hardware). One app for this firmware (protocol <code>1.0</code>, v4.2.0+) and the Rust fork (<code>0.2.0-fork</code>).</p>
 
 ## Features
 
@@ -42,7 +35,7 @@ Turn channel data from an **ExpressLRS / Crossfire (CRSF)** receiver into a stan
 - **Optional PT1 smoothing & deadband** — `set smoothing on|off`, `set cutoff <Hz>`; defaults: smoothing off, cutoff 50 Hz, deadband 4.
 - **Live telemetry** — JSON app protocol `1.0`: link quality, RSSI, LQ, SNR, packet rate, loop frequencies, processing latency, heap and transport stats.
 - **Serial passthrough** — `serialpassthrough [baud]` bridges USB CDC to the receiver UART for ELRS/Betaflight configurators, with a 5 s idle auto-reboot recovery.
-- **Web companion** — React + TypeScript single-file bundle (`release/companion-app.html`): mapping editor, calibration capture (`M`/`X`), live gamepad SVG preview, channel bars and demo mode.
+- **Web companion** — shared [RP2040-CRSF-Companion](https://github.com/SSpicha/RP2040-CRSF-Companion) (separate MIT repository, React + TypeScript + Vite single-file bundle): mapping editor, calibration capture (`M`/`X`) and wizard, AETR/TAER presets, live gamepad SVG preview, channel bars, telemetry sparklines, Gamepad API HID test and demo mode.
 - **USB-safe runtime (v4.2.0)** — main-context TinyUSB calls are serialized against the USB task IRQ and `Serial` output is buffered/non-blocking, so telemetry streaming with an active receiver (or a slow host) no longer hangs the firmware. See [`CHANGELOG.md`](CHANGELOG.md) and the [v4.2.0 release](https://github.com/SSpicha/RP2040-CRSF-to-USB-Gamepad/releases/tag/v4.2.0).
 
 ## Quick start
@@ -52,7 +45,7 @@ Turn channel data from an **ExpressLRS / Crossfire (CRSF)** receiver into a stan
    - copy `firmware.uf2` to the `RPI-RP2` drive;
    - the Pico reboots and enumerates as a **USB HID gamepad + CDC-ACM serial port**.
 2. **Wire the receiver** — see [Wiring](#wiring) (`receiver TX → GP1`, `GND`, power).
-3. **Open a companion app** — use the hosted [Rust companion](https://sspicha.github.io/RP2040-CRSF-Gamepad-RS/) (recommended), the bundled `release/companion-app.html`, or the Rust fork release asset `companion-app.html`. Click **Start demo** to explore the UI without hardware.
+3. **Open the companion** — use the hosted [RP2040 CRSF Companion](https://sspicha.github.io/RP2040-CRSF-Companion/) (Chrome or Edge; add `?demo=1` to explore without hardware) or download `companion-app.html` from the [companion releases](https://github.com/SSpicha/RP2040-CRSF-Companion/releases/latest). It supports this firmware v4.2.0+ and the [Rust fork](https://github.com/SSpicha/RP2040-CRSF-Gamepad-RS).
 4. **Configure** — connect at `115200` baud (Web Serial), pick channels/calibration, click **Apply mapping**; settings are saved to EEPROM automatically. Verify in your simulator/game or the browser Gamepad API.
 
 > [!NOTE]
@@ -91,14 +84,20 @@ save
 Match the baud to your receiver: **420 000** for ELRS, **230 400** for Crossfire. Passthrough reboots the Pico after 5 s of inactivity to return to gamepad mode.
 </details>
 
-## Companion apps
+## Companion app
 
-| Companion | Status | Where |
-| --- | --- | --- |
-| **Rust fork companion** | **Recommended** — single-file build, supports this firmware's JSON protocol `1.0` and hides fork-only controls | Hosted: <https://sspicha.github.io/RP2040-CRSF-Gamepad-RS/> (`?demo=1` offline demo) · [Rust fork releases](https://github.com/SSpicha/RP2040-CRSF-Gamepad-RS/releases/latest) (`companion-app.html`) |
-| **Bundled `companion-web`** | Beta UI — React + TypeScript + Vite, single-file build | Source in [`companion-web/`](companion-web) · [`release/companion-app.html`](release/companion-app.html) |
+The Web Serial companion is shared with the [Rust fork](https://github.com/SSpicha/RP2040-CRSF-Gamepad-RS) and lives in its own repository: **[SSpicha/RP2040-CRSF-Companion](https://github.com/SSpicha/RP2040-CRSF-Companion)** (MIT).
 
-Both companions speak the same JSON CLI over Web Serial (`115200` baud, Chrome/Edge). The Rust companion is a separate project/repository; the firmware in this repo accepts its compact `app set map <json>` payload (keys in any order, e.g. `a0,min0,max0,inv0,...,b0,t0,...`).
+| Use | Where |
+| --- | --- |
+| Hosted app | <https://sspicha.github.io/RP2040-CRSF-Companion/> (`?demo=1` for demo mode without hardware) |
+| Single-file download | `companion-app.html` from the [companion releases](https://github.com/SSpicha/RP2040-CRSF-Companion/releases/latest) |
+| Source / issues | <https://github.com/SSpicha/RP2040-CRSF-Companion> |
+
+The app speaks the JSON CLI over Web Serial (`115200` baud, Chrome/Edge) and detects the firmware protocol from `app get proto`:
+
+- **This firmware (`1.0`, v4.2.0+)** — fork-only controls are hidden; smoothing/cutoff use the legacy `set smoothing` / `set cutoff` commands. The compact `app set map <json>` payload (~530 bytes, keys in any order, e.g. `a0,min0,max0,inv0,...,b0,t0,...`) is accepted since v4.2.0; older builds truncated CLI lines at 256 bytes and replied `bad_map_json`.
+- **Rust fork (`0.2.0-fork`)** — full feature set (failsafe/hold, button hysteresis, expo profiles, `app save`).
 
 ## CLI reference
 
@@ -168,14 +167,9 @@ python tests/test_snapshot_sync.py
 python tests/test_bounded_mutex.py
 python tests/test_parser_transport.py
 python tests/test_map_json.py
-
-# Companion web app (single-file bundle -> companion-web/dist/index.html)
-cd companion-web
-npm ci
-npm run build
 ```
 
-CI (`.github/workflows/ci.yml`) runs the host tests, the PlatformIO firmware build and the companion-web build on pushes and pull requests. Hardware verification for v4.2.0 used 330 Hz CRSF + `LinkStatistics` with 100 ms telemetry for 4 minutes and a slow-reader backpressure stress run (`CHANGELOG.md` has the measured numbers).
+CI (`.github/workflows/ci.yml`) runs the host tests and the PlatformIO firmware build. The companion app has its own CI and releases in [RP2040-CRSF-Companion](https://github.com/SSpicha/RP2040-CRSF-Companion). Hardware verification for v4.2.0 used 330 Hz CRSF + `LinkStatistics` with 100 ms telemetry for 4 minutes and a slow-reader backpressure stress run (`CHANGELOG.md` has the measured numbers).
 
 <details>
 <summary><b>Repository layout</b></summary>
@@ -186,11 +180,11 @@ CI (`.github/workflows/ci.yml`) runs the host tests, the PlatformIO firmware bui
 | `src/parser/CRSF_Parser.h` | CRSF frame parser and `LinkStatistics` decoding |
 | `src/processing/RC_Processor.h` | Axis calibration, invert, deadband and PT1 smoothing |
 | `src/transport/CRSF_UART.h` | Hardware UART0 transport |
-| `companion-web/` | React + TypeScript + Vite Web Serial companion |
-| `release/` | Prebuilt `firmware.uf2`, `companion-app.html`, `SHA256SUMS.txt` |
+| `release/` | Prebuilt `firmware.uf2` and `SHA256SUMS.txt` |
 | `tests/` | Host-side Python checks (also used by CI) |
 | `CHANGELOG.md`, `TODO.md` | Release history and project notes |
-| `platformio.ini`, `start-companion.bat` | Build config and Windows companion launcher |
+| `platformio.ini` | PlatformIO build configuration |
+| `docs/images/` | README screenshots, wiring diagram and social preview |
 
 </details>
 
@@ -198,11 +192,12 @@ CI (`.github/workflows/ci.yml`) runs the host tests, the PlatformIO firmware bui
 
 - **v4.2.0** (latest, 2026-12-21) — USB hang fix for companion telemetry + active receiver, Rust-release companion compatibility, `version` reports `4.2.0`. See [`CHANGELOG.md`](CHANGELOG.md).
 - `4.1.x-beta` changes (calibration, live preview, hardware UART, companion app) are included in v4.2.0.
+- **Companion:** the shared Web Serial companion moved to [RP2040-CRSF-Companion](https://github.com/SSpicha/RP2040-CRSF-Companion) (v0.3.0, MIT). The v4.2.0 release still carries the legacy beta `companion-app.html` asset; newer releases publish firmware only.
 - The old v4.0 `main` line is preserved in the [`archive/v4.0-main`](https://github.com/SSpicha/RP2040-CRSF-to-USB-Gamepad/tree/archive/v4.0-main) branch (and tag `v4.0`); `main` is the active line.
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE). Third-party components (Adafruit TinyUSB, Adafruit NeoPixel, Arduino-Pico core, companion-web dependencies) keep their own licenses — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+This project is licensed under the [MIT License](LICENSE). Third-party components (Adafruit TinyUSB, Adafruit NeoPixel, Arduino-Pico core) keep their own licenses — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The shared companion app is distributed separately from [RP2040-CRSF-Companion](https://github.com/SSpicha/RP2040-CRSF-Companion) under its own MIT license and notices.
 
 ---
 

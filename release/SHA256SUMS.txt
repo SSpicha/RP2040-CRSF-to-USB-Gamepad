@@ -1,2 +1,1 @@
 ebf7d9d6a6c5daab4ddb72b00a1f425d9ef79fc819b0ed786f9137bdfc29c782  firmware.uf2
-977709646edda0d2e8e82404617ecabfdb9aa82fdd46c035b13ae27ece90c8c9  companion-app.html
